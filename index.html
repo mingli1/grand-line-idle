@@ -7536,13 +7536,14 @@ document.addEventListener('click',event=>{
  if(prior){clearTimeout(prior.timer);pendingItem=null}
  let op=event.target.closest('[data-do]')?.dataset.do
  if(!op)return
- const touch=event.pointerType?event.pointerType==='touch':touchInput
+ const touch=touchInput||event.pointerType==='touch'||matchMedia('(hover:none)').matches
  const skill=event.target.closest('#skills button.tech')
- if(skill&&touch){
+ const fullBook=skill&&op.startsWith('skill')&&skillSlot===null&&s.units[selected].skills.length>=1+s.up[4]
+ if(skill&&(touch||smallScreen.matches||fullBook)){
   const u=s.units[selected],gear=op.startsWith('form'),slot=op.startsWith('slot')
   const i=Number(op.slice(gear||slot?4:5))
   const move=gear?gears[i]:skillTrees[selected][i]
-  const canEquip=!slot&&move.level<=u.level&&!move.passive&&(gear?u.gear!==i:!u.skills.includes(i))
+  const canEquip=!slot&&!fullBook&&move.level<=u.level&&!move.passive&&(gear?u.gear!==i:!u.skills.includes(i))
   const key=selected+'-'+op
   if(!canEquip||previewKey!==key){
    const rect=skill.getBoundingClientRect()
@@ -7629,7 +7630,7 @@ document.addEventListener('click',event=>{
   const m=skillTrees[selected][i]
   if(m.passive||u.level<m.level)toast(m.name+'\n'+(u.level<m.level?'Unlocks at Lv. '+m.level:'Passive\n'+m.desc))
   else if(u.skills.includes(i))skillSlot=null
-  else if(skillSlot===null&&u.skills.length>=1+s.up[4])toast('Select an equipped skill to replace it')
+  else if(skillSlot===null&&u.skills.length>=1+s.up[4])return
   else {
    if(u.timers[i])toast(m.name+' ready in '+realSeconds(u.timers[i])+'s')
    else fx=fx.filter(f=>f.a?.id!==selected||!['skill','strike'].includes(f.kind))
@@ -7854,11 +7855,11 @@ document.addEventListener('pointermove',e=>{
 let touchInput=false,previewKey=null
 function dismissTip(){tip.hidden=true;previewKey=null}
 document.addEventListener('pointerdown',e=>{
- touchInput=e.pointerType==='touch'
+ touchInput=e.pointerType==='touch'||smallScreen.matches||matchMedia('(hover:none)').matches
  const button=e.target.closest('#skills button.tech')
  if(!touchInput||!button||tip.hidden||previewKey!==selected+'-'+button.dataset.do)dismissTip()
 },true)
-document.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')dismissTip()},true)
+document.addEventListener('pointerleave',e=>{if(!touchInput&&e.pointerType!=='touch')dismissTip()},true)
 for(const type of ['scroll','keydown','pointercancel'])document.addEventListener(type,dismissTip,true)
 
 if(typeof ResizeObserver!=='undefined'){
