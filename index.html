@@ -821,6 +821,7 @@ header .logo canvas{display:block;image-rendering:pixelated;width:472px;height:a
 @media(max-width:850px),(max-height:500px) and (max-width:1000px){
  header .logo canvas{width:236px}
 }
+#skills button,.grid button{touch-action:manipulation}
 
 body.learning{overflow:hidden}
 .learning main{display:none!important}
@@ -6093,7 +6094,9 @@ function render(s,dt){
 let seaLeft=0,seaWidth=480,lootTop=40
 function fitSea(width,dpr){
  const available=Math.floor(width*dpr)
- const zoom=Math.max(1,Math.min(Math.floor(available/390),Math.round(available/480)))
+ // Keep mobile combat close to one CSS pixel per sprite pixel.
+ const phone=width<=500&&window.matchMedia('(max-width:850px)').matches
+ const zoom=Math.max(1,Math.min(Math.floor(available/(phone?320:390)),phone?Math.round(dpr):Math.round(available/480)))
  const columns=Math.max(1,Math.floor(available/zoom))
  const margin=columns>=480?Math.floor((columns-480)/2):-Math.min(14,Math.floor((480-columns)/2))
  return {columns,margin,scale:zoom/dpr}
@@ -7533,6 +7536,26 @@ document.addEventListener('click',event=>{
  if(prior){clearTimeout(prior.timer);pendingItem=null}
  let op=event.target.closest('[data-do]')?.dataset.do
  if(!op)return
+ const touch=event.pointerType?event.pointerType==='touch':touchInput
+ const skill=event.target.closest('#skills button.tech')
+ if(skill&&touch){
+  const u=s.units[selected],gear=op.startsWith('form'),slot=op.startsWith('slot')
+  const i=Number(op.slice(gear||slot?4:5))
+  const move=gear?gears[i]:skillTrees[selected][i]
+  const canEquip=!slot&&move.level<=u.level&&!move.passive&&(gear?u.gear!==i:!u.skills.includes(i))
+  const key=selected+'-'+op
+  if(!canEquip||previewKey!==key){
+   const rect=skill.getBoundingClientRect()
+   document.body.append(tip)
+   tip.textContent=tooltip(skill)+(canEquip?'\nTap again to equip':'')
+   tip.hidden=false
+   tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-7,rect.left+(rect.width-tip.offsetWidth)/2))+'px'
+   const above=rect.top-tip.offsetHeight-10
+   tip.style.top=Math.max(6,above>=6?above:Math.min(rect.bottom+10,innerHeight-tip.offsetHeight-8))+'px'
+   previewKey=key
+   if(!slot)return
+  }else dismissTip()
+ }
  if(op==='bossInfo'){
   const button=event.target.closest('.bossIdentity'),bounds=button.getBoundingClientRect()
   modal.append(tip)
@@ -7542,7 +7565,7 @@ document.addEventListener('click',event=>{
   tip.style.top=Math.max(5,bounds.top-tip.offsetHeight-8)+'px'
   return
  }
- if(op.startsWith('item')&&event.target.closest('.grid')&&event.detail>0&&event.pointerType!=='touch'){
+ if(op.startsWith('item')&&event.target.closest('.grid')&&event.detail>0&&!touch){
   const id=Number(op.slice(4)),treasure=s.bag.find(v=>v.id===id)
   if(!treasure||treasure.owner!=null||treasure.type<0)return
   preferredSlot=null
@@ -7596,16 +7619,11 @@ document.addEventListener('click',event=>{
    fx=fx.filter(f=>f.a?.id!==0||!['strike','skill'].includes(f.kind))
    skillSlot=null
   }
-  if(event.pointerType!=='mouse'&&u.gear===n){
-   toast('Gear '+n+'\n'+gears[n].duration+'s active   '+gears[n].cd+'s cooldown\n'+gearChanges(u,n))
-  }
+
  }else if(op.startsWith('slot')){
   const pos=Number(op.slice(4))
   skillSlot=skillSlot===pos?null:pos
-  const u=s.units[selected]
-  if(selected===0&&skillSlot!==null&&u.skills[pos]!=null&&event.pointerType!=='mouse'){
-   toast(luffySlotInfo(u,u.skills[pos]))
-  }
+
  }else if(op.startsWith('skill')){
   const i=Number(op.slice(5)),u=s.units[selected]
   const m=skillTrees[selected][i]
@@ -7833,7 +7851,15 @@ document.addEventListener('pointermove',e=>{
  tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14))+'px'
  tip.style.top=(e.clientY+tip.offsetHeight+24>innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+16)+'px'
 })
-for(const type of ['pointerdown','scroll','pointerleave','keydown'])document.addEventListener(type,()=>tip.hidden=true,true)
+let touchInput=false,previewKey=null
+function dismissTip(){tip.hidden=true;previewKey=null}
+document.addEventListener('pointerdown',e=>{
+ touchInput=e.pointerType==='touch'
+ const button=e.target.closest('#skills button.tech')
+ if(!touchInput||!button||tip.hidden||previewKey!==selected+'-'+button.dataset.do)dismissTip()
+},true)
+document.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')dismissTip()},true)
+for(const type of ['scroll','keydown','pointercancel'])document.addEventListener(type,dismissTip,true)
 
 if(typeof ResizeObserver!=='undefined'){
  const crewPanel=$('crewPanel'),holdPanel=$('holdPanel')
