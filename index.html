@@ -822,6 +822,17 @@ header .logo canvas{display:block;image-rendering:pixelated;width:472px;height:a
  header .logo canvas{width:236px}
 }
 #skills button,.grid button{touch-action:manipulation}
+@media(max-width:850px),(max-height:500px) and (max-width:1000px){
+ #stage .view{display:flex;flex-direction:column}
+ #stage .view .overlay{order:-1;position:relative;inset:auto;background:#492623;align-items:center;padding:4px 6px 6px;gap:6px}
+ #stage .view .overlay button{min-height:32px;padding:3px 5px;gap:4px;font-size:13px}
+ #stage .view .overlay .place{min-width:0;max-width:none;text-align:left}
+ #stage .view .overlay .place div{display:block;min-width:0;white-space:normal}
+ #stage .view .overlay .place small{font-size:10px;margin:0}
+ #stage .view .overlay #restart{flex:none}
+ #stage .view #sea{flex:none}
+ #stage .view.folded{overflow:hidden}
+}
 
 body.learning{overflow:hidden}
 .learning main{display:none!important}
