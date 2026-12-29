@@ -1262,10 +1262,14 @@ function combatPower(a){
  return hit+a.skillPower+a.hp/20+a.def*2
 }
 function powerBounty(s,id){
+ // The frontier survives backtracking and is already present in existing saves.
+ const voyage=Math.min(1,s.frontier/islands.at(-1).first)
+ const level=Math.min(1,s.units[id].level/rules.maxLevel)
+ const progress=(.06+.94*voyage**2)*level**1.6
+ // Gear and story milestones add a bounded bonus that tapers off at the cap.
  const power=combatPower(stats(s,id))
- // Use a common reference for each poster tier so clearing a stage cannot lower power.
- const scale=Math.max(poster(s,id),poster(s,0)*0.12,3e6)
- return Math.round(scale*power/(40+300*(scale/3e9)**0.55))
+ const bonus=.25*power/(power+500)+.15*poster(s,id)/3e9
+ return Math.round(6e9*progress*(1+bonus*(1-progress)))
 }
 const nextRecruit=s=>roster.findIndex((c,id)=>!s.units[id])
 function hire(s,id){
