@@ -2821,6 +2821,142 @@ const cookSkills=[
  [0,5,'               5|          555554|         534005|        530005|       530005|      530005|     530005|    530005    5|   530005    54|  530005   455| 530005  4553|530005  54|30005  5|0005|005']]]
 ]
 strawSkills.push(...cookSkills)
+// Each character in a motif represents one native pixel. 0 is ink, 5 is light.
+const crewInks={
+ amber:'421831 882e28 d45e20 ff9927 ffda51 fff6c6',
+ fur:'412035 803e31 b86038 e99153 ffca84 fff0c1',
+ leaf:'123439 115640 329946 8dda39 d7ff66 ffffd7',
+ sea:'142354 22459b 087eda 1ec9fa 93fbff ffffff',
+ ice:'172655 3844ab 427af5 5ddfff c6ffff ffffff',
+ rose:'471835 972551 e44177 ff89a6 ffc9be fff6e2',
+ violet:'271443 54247f 9046da d083ff f9bfff ffffff',
+ red:'401733 831831 d01d36 ff5041 ffa458 fff9be',
+ mint:'112f46 116163 16ad8c 64ed98 d2ff88 fffff0',
+ steel:'141944 353570 616bab 91bceb bce7ff ffffff'
+}
+const crewPalettes=Object.fromEntries(Object.entries(crewInks).map(([h,ink])=>[h,ink.split(' ').map(hex=>'#'+hex)]))
+const crewMotifs={
+ fist:'   00 00|  04505400| 04540540540|054330430430|043220320320|032000000220|020445443020|010332222010| 0100000310|  012332210|   0332210|   0221110',
+ palm:'    00| 00054000|0540540540|043043043000|0430430430540|0320320320430|0333333330320|0234444333320|0023300033320|0433044433220|034403333220| 02332222210|  012222110|    01110',
+ skull:'   00000| 005555500|05455555540|04555555540|05000500040|04000500040| 043505430|  0400040|  0545450|   00000',
+ note:'      000|   0005540|  05554430|  04330030|  030  030|  030  030|  03000530|0053054430|054302320|0430  00| 00',
+ shield:'     050|   0054500|0005543445000|0544332333450|0433221222340|0432211122340|0322110112230| 03221012230|  032212230|   0432230|    04330|     040',
+ eye:'      00000|   00034333000| 00340554540330|0445505004505540| 03550300305530|  024403304420|    0000000',
+ bottle:'   000000|   054330|   000000|   045540|  05433440| 0543333340|054555555340|045333333240|043333333220|043333333220|043333333220|032222222210| 0211111110|  00000000',
+ cross:'   0000|   0550|0000550000|0555555550|0445555440|0000540000|   0440|   0000',
+ shark:'          000|        0430|      04320|   0004332000| 04555433333300|0544333330053330| 032233333100000|  0122244505050|   01124440000|     001122230|         0000',
+ crown:'     050|05  05450  50|0430543430540| 04433033440| 03222222230|  055454550',
+ ball:'   0000|  054430| 05443330|043332220|033322210| 0222110|  01110|   000',
+ leaf:'      00|   00040| 0445430|04334320|04343210|0343210|032110|02000',
+ star:'     05|    0540|000054430000|054444444430| 0344444430|  03444430|  04333330| 0433003330| 0300  0030',
+ heart:' 000  000|0544005440|0433343330|0333333320| 03333320|  023320|   0220|    00'
+}
+function crewStamp(hue,paint){
+ return chTile(20,()=>{
+  function dot(x,y,c,h=hue){
+   x=Math.round(x);y=Math.round(y)
+   if(x<1||x>18||y<1||y>18)return
+   p.fillStyle=crewPalettes[h][c];p.fillRect(x,y,1,1)
+  }
+  function art(name,x,y,h=hue,flip=false){
+   const rows=(crewMotifs[name]||name).split('|'),w=Math.max(...rows.map(row=>row.length))
+   rows.forEach((row,j)=>[...row].forEach((v,k)=>{if(v!==' ')dot(x+(flip?w-1-k:k),y+j,+v,h)}))
+  }
+  function ray(x,y,u,v,c,h=hue){
+   const n=Math.max(1,Math.abs(x-u),Math.abs(y-v))
+   for(let j=0;j<=n;j++)dot(x+(u-x)*j/n,y+(v-y)*j/n,c,h)
+  }
+  function ring(x,y,r,h=hue,start=0,end=6.29){
+   for(let a=start;a<end;a+=.045)dot(x+r*Math.cos(a),y+r*Math.sin(a),Math.sin(a)<0?4:2,h)
+  }
+  const spark=(x,y,h=hue)=>art(' 4|454| 3',x-1,y-1,h)
+  const burst=()=>{for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,x=Math.cos(a),y=Math.sin(a)
+   ray(9+x*5,10+y*5,9+x*(i%2?8:10),10+y*(i%2?8:10),i%2?4:3)
+  }}
+  const rush=()=>{for(let j=0;j<4;j++){
+   ray(1,8+3*j,10,3+3*j,2);ray(4,5+3*j,11,2+3*j,4)
+  }}
+  const swirl=()=>{ring(10,10,8,hue,2,6.1);ring(9,9,7,hue,-.55,2.85);spark(3,14);spark(16,5)}
+  const flame=()=>{art('      4|     43    3| 3   432  43| 32  543 343| 343 45433432| 345345544532|23454555554332|23455555555432| 234555555432|  2344444432',3,1);spark(2,6);spark(17,13)}
+  paint({art,ray,ring,spark,burst,rush,swirl,flame})
+ })
+}
+function chIcon(i){
+ return crewStamp(['amber','fur','sea','mint','red','sea','amber','violet'][i],({art,ray,ring,spark,burst,rush,swirl,flame})=>{
+  if(i===0){burst();art('fist',4,4,'fur');spark(15,3)}
+  if(i===1){ring(9,10,8);art('shield',3,4,'amber');art(' 55|5555| 55',8,8,'ice')}
+  if(i===2){swirl();art('  000000| 04555540|0543333340|0433333330|0322222220| 00000000',5,5);art('05   50| 05 50|  050| 05 50|05   50',6,5,'rose');art('000000000000|054433333320| 0000000000',4,10,'rose');art('04444440|04044040|03400430| 000000',6,13,'fur')}
+  if(i===3){art('heart',1,2,'rose');art('cross',7,8);spark(15,4);spark(3,14)}
+  if(i===4){rush();art('          00|        00540|     00054430|   005444330| 0044433320|0544332220|043322110|03211000| 0000',4,4,'fur');ray(4,10,8,15,1);ray(5,9,9,14,4);spark(16,3)}
+  if(i===5){art('bottle',4,3);art(' 5|555| 5',8,11);spark(3,5);spark(16,9,'mint')}
+  if(i===6){swirl();art('ball',2,4);art('ball',9,2);art('ball',7,10);spark(10,9)}
+  if(i===7){flame();art('palm',3,4,'fur');art(' 00|0440|0230| 00',8,12,'red')}
+ })
+}
+function brookIcon(i){
+ return crewStamp(['ice','mint','violet','sea','ice','amber','leaf'][i],({art,ray,ring,spark,swirl,flame})=>{
+  if(i===0||i===3){
+   if(i===0){ring(10,9,8,'ice',.1,3.9);ray(1,7,17,13,3,'rose')}
+   else {art('    5|   54|  543  4| 5432 54|54322543',2,2);spark(15,15)}
+   for(let k=-2;k<=2;k++)ray(6+k,13,17,2+k,[0,4,5,3,0][k+2])
+   ray(2,17,6,13,0);ray(3,17,7,13,3,'violet');ray(3,10,9,16,0);ray(3,9,10,16,4,'amber');spark(15,4)
+  }
+  if(i===1){swirl();art('ball',3,7,'violet');art('ball',9,6,'violet');art('  030| 04330|  0030|    30',8,2);art(' 444|43004|40304| 4403|   3',7,9)}
+  if(i===2){art('skull',4,7,'steel');art('crown',3,1,'amber');spark(2,11);spark(16,13)}
+  if(i===4){for(let k=0;k<8;k++){
+   const a=k*Math.PI/4,x=Math.cos(a),y=Math.sin(a)
+   ray(10,10,10+8*x,10+8*y,k%2?3:5)
+   for(const d of [-1,1])ray(10+5*x,10+5*y,10+7*x-2*y*d,10+7*y+2*x*d,4)
+  }art('  0| 050|05450| 030|  0',8,8)}
+  if(i===5){swirl();art('note',5,4);spark(4,5,'rose');spark(15,14,'mint')}
+  if(i===6){flame();art('skull',4,5);art(' 4| 43| 542|  432',7,15)}
+ })
+}
+function usoppIcon(i){
+ return crewStamp(['amber','sea','red','leaf','violet','leaf','ice'][i],({art,ray,ring,spark,burst,rush,swirl,flame})=>{
+  if(i===0){burst();art('star',4,5,'red');art('ball',6,6)}
+  if(i===1||i===6){ring(10,10,7);ring(10,10,6,'steel');for(let j of [1,14]){ray(j,10,j+4,10,5);ray(10,j,10,j+4,5)}
+   if(i===1)art('eye',2,7);else{art('ball',6,6,'red');ray(2,17,15,4,5);spark(15,4,'amber')}}
+  if(i===2){flame();art('5             5|45           54|3455  55   5543|234554445554432| 2334555554432|   234554432|     34543|     343|    43|   3',2,6,'amber')}
+  if(i===3){art('00          00|040        040|030        030|0430      0340|02330    03320| 023300003320|  0233443320|    023320|     0440|     0330|     0220|     0430|     0320|     0000',3,4);ray(4,5,10,3,1,'fur');ray(10,3,15,5,1,'fur');spark(10,3,'amber')}
+  if(i===4){swirl();art('eye',2,7);spark(11,9)}
+  if(i===5){art('leaf',1,9,'leaf',true);art('leaf',10,10);art('leaf',9,1);art('ball',3,3,'rose');art('ball',7,6,'red');spark(14,8)}
+ })
+}
+function robinIcon(i){
+ return crewStamp(['rose','violet','rose','violet','sea','red'][i],({art,ray,ring,spark,swirl,burst,flame})=>{
+  const petals=()=>{art(' 43|432|32',2,3,'rose');art(' 43|432|32',15,13,'rose');spark(16,3);spark(3,16)}
+  if(i===0){petals();art('palm',3,3);ray(4,16,14,11,1);ray(5,17,15,12,4)}
+  if(i===1){petals();art('eye',2,7);art(' 4 4 4| 34343|  232',7,4,'rose')}
+  if(i===2){art('5              5|45            54|4555        5554| 34555    55543| 443455  554344|  345554455543|  443454454344|   3455445543|    43433434|     344443|      2332',2,3);petals()}
+  if(i===3){swirl();for(const x of [3,9])art(' 0000|044330|054430|043330| 0320|  30|003300|0433230|0322220| 01110',x,x===3?4:6,x===3?'violet':'rose')}
+  if(i===4){swirl();art('fist',4,4,'rose');spark(5,4)}
+  if(i===5){flame();art('0             0|01           10|012  00000  210| 0120111110210|  01122222110|   015212510|   010111010|    0121210|     01110|      000',2,4,'violet');spark(3,15)}
+ })
+}
+function frankyIcon(i){
+ return crewStamp(['sea','steel','sea','red','amber','violet'][i],({art,ray,ring,spark,rush,burst,swirl})=>{
+  if(i===0){rush();art('00000000000|04444444440|03322332230|02211221120|00000000000',5,13);art('fist',5,2,'red')}
+  if(i===1){ring(10,10,7);ring(10,10,6);for(let k=0;k<8;k++)art('343|232|111',8+Math.round(7*Math.cos(k*.785)),8+Math.round(7*Math.sin(k*.785)));art('star',4,5,'sea')}
+  if(i===2){swirl();ring(9,9,5);ring(10,10,3);art(' 54|545| 43',8,8);spark(13,3)}
+  if(i===3){art('bottle',4,3);art('  555555|55544332|33322222',6,11);spark(3,7,'amber');spark(15,3)}
+  if(i===4){burst();for(let j=-2;j<=2;j++)ray(2,16+j,17,3+j,5-Math.abs(j)*2);art('star',6,2);spark(12,6)}
+  if(i===5){art('shield',3,4,'steel');art('star',4,4);spark(3,3);spark(16,13)}
+ })
+}
+function jinbeIcon(i){
+ return crewStamp(['amber','sea','sea','violet','sea','ice','steel','sea'][i],({art,ray,ring,spark,rush,burst,swirl})=>{
+  if(i===0){burst();art('fist',4,4,'sea');spark(15,4)}
+  if(i===1){art('shield',3,4);art(' 4  4  4| 54 4 45|  54345|   444|   343|   222',5,5,'ice');spark(4,5)}
+  if(i===2){rush();ring(12,7,6);art('ball',8,3);spark(12,5);spark(6,15)}
+  if(i===3){swirl();art('fist',4,4);art('000 000 000|01201201210|00100100100',5,7,'steel');spark(7,5)}
+  if(i===4){rush();art('shark',2,3);spark(14,15)}
+  if(i===5){swirl();art('        555|     5554434|   554333554|  5433224  4| 5433221|54332221  5|43332222154|22233333443|12222222222|01111111111',4,5,'sea')}
+  if(i===6){art('shield',3,4);for(let j=0;j<3;j++)art('4  4  4|3443443| 22 22',6,6+j*3,'sea')}
+  if(i===7){swirl();for(let j=0;j<3;j++)art('  45| 453|453|32',3+j*4,11-j*3);art('ball',10,2,'ice');spark(14,5)}
+ })
+}
 
 // Each attack uses the same 2px grid as the base fighter.
 const gearTime=[.66,.60,.88]
@@ -3527,22 +3663,7 @@ function chTile(size,paint){
  return size===20?skillStamp(tile):tile.toDataURL()
 }
 function chPortrait(){return chTile(22,()=>sprite(chHead,0,3,1,chFur))}
-function chIcon(i){
- return chTile(20,()=>{
-  const hue=['#f37a27','#f2ba59','#31bbdf','#38e5af','#e74349','#6d98ff','#ff9327','#9f53df'][i]
-  const glyph=[
-   ['  XXXX',' XcccbX','XcbXbbX','XbXbbX','XaaaX',' XaaX','  XX'],
-   ['  WWW  ',' WYYYW','WYWWWYW','WYWWWYW',' WYYYW','  WYW','   W'],
-   ['   W','  WhW',' WhhhW','WWhXhWW',' WhhhW','  WhW','   W'],
-   ['  XXX','  XWX','XXXWXXX','XWWWWWX','XXXWXXX','  XWX','  XXX'],
-   ['     XX','  XXXcX',' XccbbX','XbbbaX','XaaXX','XX'],
-   ['  WWW','   W','  W W',' WTTTW','WTTWTTW','WTTTTTW',' WWWWW'],
-   ['   W','  WYW',' WYYYW','WWYYYWW','  WYW','  WYW','  WWW'],
-   ['b b b b','bbb bbb',' ab ba','  aaa',' TaXaT','  ava','   a']
-  ][i]
-  sprite(glyph,3,3,2,chFur)
- })
-}
+
 function chGiant(x,y,monster,q,target){
  const reach=ramp(q,.22,.39)*(1-ramp(q,.56,.85))
  const shoulder=y-65,fur=monster?'#643d37':'#ae6941',skin='#e7aa70'
@@ -3657,21 +3778,7 @@ const usoppLegs=[
 ' XbbX         XbbX',
 'XbbX          XbbbX',
 'XXXX          XXXXXX']
-function usoppIcon(i){
- const hue=['#f38c28','#28c5d3','#ef3930','#67ba4c','#b557ce','#57d245','#537ffa'][i]
- return chTile(20,()=>{
-  const glyph=[
-   ['Y  W  Y',' Y Y Y','  OYO','WOYWYOW','  OYO',' Y Y Y','Y  W  Y'],
-   ['   W','  TWT',' T   T','WW W WW',' T   T','  TWT','   W'],
-   ['R    YY','OR  YYO',' YOYYO','ROYWWYO',' YOYYO','OR  YYO','R    YY'],
-   ['g     g','jg   gj',' jg gj','  jgj','   W','   W','   j'],
-   ['   L',' LLLLL','LWWPWWL','WWPXPWW','LWWPWWL',' LLLLL','   L'],
-   ['   g','g  gj g','gj gjgj',' gjWjg',' gjgjg','  jgj','  jgj'],
-   ['     WW','    WTW','   WTW','  WTW',' WTW','WTW','WW']
-  ][i]
-  sprite(glyph,3,3,2,uPalette)
- })
-}
+
 function bambooShot(x,q){
  for(let i=-2;i<=2;i++){
   const h=Math.floor((i%2?49:72)*ramp(q,.02*Math.abs(i),.26+.04*Math.abs(i))*(1-ramp(q,.69,1)))
@@ -3780,20 +3887,7 @@ const robinSkirt=[
 '   XXXX XXXXX',
 '    XrX   XfX',
 '  XrrX    XrrX']
-function robinIcon(i){
- return chTile(20,()=>{
-  const bg=['#b32b77','#5230ac','#408cda','#ae5eaa','#12649f','#981439'][i]
-  const glyph=[
-   ['F F F F','FwFwFwF','fFfFfFf',' FFrFF','  FFF',' fF FF','FF   FF'],
-   ['   p',' ppwpp','pwXXXwp','wXcWcXw','pwXXXwp',' ppwpp','   p'],
-   ['W     W','WW   WW','wWW WWw',' wW Ww','  wWw','   p','  p p'],
-   ['   W',' p W p','  ppW','  ppp',' WpppW','  p p',' pp pp'],
-   ['  cc W',' cW cW','cW  Wcc','W  c  W',' cc  W','W  WW',' ccc'],
-   ['X     X','Xr   rX',' XXrXX',' XRXRX','X XXX X','X  r  X',' r X r']
-  ][i]
-  sprite(glyph,3,3,2,robinPalette)
- })
-}
+
 function fleurArm(x,y,hx,hy,bend,demon=false){
  const edge=demon?'#240f29':'#843f50',shadow=demon?'#68203d':'#e98979',light=demon?'#b33d56':'#ffcfad'
  const d=hx<x?-1:1
@@ -3911,20 +4005,7 @@ const brookArt=[
  "      XXX    XXX"
 ]
 const brookColors={X:'#0c1021',h:'#31415b',b:'#194aab',c:'#39c3ff'}
-function brookIcon(i){
- return chTile(20,()=>{
-  const aqua=['#3abcfa','#4be9a0','#ad65fa','#8eeaff','#61bdf6','#fcbf4d','#b5fa5f'][i]
-  sprite([
-   ['      W','     Wc',' c  Wc','  cWc','  Wc',' Pc c','P'],
-   ['  WWW',' WWSWW',' WXWXW','  WSW',' cWWWc',' cc c','c  c'],
-   ['  Y Y Y','  YYYYY','  WWW',' WXXXW',' WWWWW','  X X',' XX XX'],
-   ['  W  cW','    cWc','   cWc','  cWc',' PWc W','P P','   c'],
-   ['c  W  c',' c W c','  cWc','WWWWWWW','  cWc',' c W c','c  W  c'],
-   ['   YYYY','   Y  Y','   Y  Y','  YY YY',' YYY YY',' YY'],
-   ['g  g  g',' ggWgg','gWWWWWg','gWXWXWg',' gWXWg','  WXW','   W']
-  ][i],3,3,2,{c:aqua,g:aqua})
- })
-}
+
 function brookSoul(x,y,q,t){
  const glow='#bbff72',white='#ffffde'
  const top=y-42-q*70
@@ -4072,19 +4153,7 @@ const fGauntlet=[
  "   XrrrrrX",
  "    XXXXX"
 ]
-function frankyIcon(i){
- return chTile(20,()=>{
-  const accent=['#ff5032','#3bceff','#8ceefa','#ed3a41','#ffbd0b','#999aff'][i]
-  sprite([
-   [' WWWWW','WRORORW','WRrRrRW','WRRRRRW','WrrRrrW',' ccccc','  aaa'],
-   ['  WWW',' WcccW','WcaXacW','WcXWXcW','WcaXacW',' WcccW','  WWW'],
-   ['   Wcc','  W   c','ccccc W',' WWW  W','ccccc W','  W   c','   Wcc'],
-   ['  WWW','  RrR','  WSW',' RORRr',' RWWWr',' RORRr',' rrrrr'],
-   ['    W Y','   YWY','  OYWWY',' OYWYY','OYWWY','YWYO','WYO'],
-   ['   W',' WWcWW','WcaWacW','WacWcaW',' WaWaW','  WaW','   W']
-  ][i],3,3,2,fSteel)
- })
-}
+
 function fShoulder(x,y){
  oval(x,y,12,12,ink);oval(x,y,11,11,'#83122a');oval(x-1,y-2,10,9,'#c31725')
  oval(x-2,y-4,7,6,'#eb3632')
@@ -4220,21 +4289,7 @@ const jinbeBody=[
  "XooooooooooooooooooooooooooooooX",
  " XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
 ]
-function jinbeIcon(i){
- return chTile(20,()=>{
-  const c=['#ff772e','#60b8df','#16b4fb','#9259ce','#10dbd8','#158ddf','#5578da','#49e6ff'][i]
-  sprite([
-   ['O c c O',' cWcWc','caWaWac','cccccca',' acaaac','O aaca','  aa  O'],
-   ['  W W','ccWcWcc','c ccc c','  cWc','  aca','  cac',' c   c'],
-   ['   g','  gWg','  gWWg',' gaWgg','gaaagg',' gccc','  ggg'],
-   [' h h h','hWhWhWh','hhhXhhh',' XhhXh','  hhh',' aaah','  hh'],
-   ['g   W g',' g  cW','  gccWg',' gcccWg','g acag',' gaag','g  g  g'],
-   ['    ggg','  gW  g',' gW  g',' ggg','W  gW g',' ggg g','W   g'],
-   ['   W','  cac',' cWcWc','cWcWcWc',' acaac','  cac','   c'],
-   ['  gWWg',' g   Wg','g ggg g','W gXW g','W  gg W',' g   g','  gWg']
-  ][i],3,3,2,seaDye)
- })
-}
+
 const fistArt=[
  "   XXXXX",
  "  XcWccXX",
