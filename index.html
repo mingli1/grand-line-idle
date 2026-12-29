@@ -833,6 +833,15 @@ header .logo canvas{display:block;image-rendering:pixelated;width:472px;height:a
  #stage .view #sea{flex:none}
  #stage .view.folded{overflow:hidden}
 }
+.recruitProfile,.recruitRow{display:flex;align-items:center;gap:12px;line-height:1.25}
+.recruitProfile img{width:56px;height:56px;object-fit:contain;background:#efbd71;border:2px solid #623522}
+.recruitProfile b{font-size:21px}
+.recruitTitle{display:block;margin:16px 0 4px;border-bottom:2px solid #ba8149;text-transform:uppercase;letter-spacing:1px}
+.recruitRow{padding:7px 0;font-size:17px;text-align:left}
+.recruitRow i{flex:none;width:19px;height:19px;background:#fff0be;border:2px solid #764424;box-shadow:inset 2px 2px #dfb37b}
+.recruitRow i.checked{background:#38683e;box-shadow:inset 2px 2px #67944c}
+.recruitRow i.checked:after{content:"";display:block;width:3px;height:3px;margin:7px 0 0 1px;background:#fff5be;box-shadow:2px 2px #fff5be,4px 4px #fff5be,6px 2px #fff5be,8px 0 #fff5be,10px -2px #fff5be,11px -4px #fff5be}
+dialog [data-do^=hire]:disabled{background:#dbc39a;color:#735137;border-color:#977249;opacity:1;box-shadow:none;cursor:default}
 
 body.learning{overflow:hidden}
 .learning main{display:none!important}
@@ -7265,6 +7274,8 @@ function updateStage(s){
  html('track','<span>'+pctDone+'%</span>'+img('skull'))
 }
 function update(){
+ const offerCard=modal.open&&modal.querySelector("[data-recruit]")
+ if(offerCard)refreshOffer(offerCard)
  updateStage(s)
  if(modal.open&&$("atlas"))drawMap()
  if(!s.units[selected])selected=0
@@ -7434,9 +7445,16 @@ function health(id){
  return '<span class="miniHP"><i style="width:'+100*(a?.hp||0)/max+'%"></i></span>'
 }
 let editing=false,marked=null,markedReserve=false
-function unlockInfo(id){
+function recruitChecks(id){
  const c=roster[id]
- return c.name+'\n'+c.role+'\n'+(eligible(s,id)?'Cleared: ':'Clear ')+islands[c.unlock-1].name+'\nRecruit cost: '+fmt(bounty[id])+' Berries\n'+(id!==nextRecruit(s)?'Unlock '+roster[nextRecruit(s)].name+' first':eligible(s,id)&&s.gold>=bounty[id]?'Ready to unlock':'Balance: '+fmt(s.gold))
+ return [
+  ...(id>1?[[id===nextRecruit(s),'Recruit '+roster[id-1].name]]:[]),
+  [eligible(s,id),'Clear '+islands[c.unlock-1].name],
+  [s.gold>=bounty[id],'Recruit cost: '+fmt(bounty[id])+' Berries']
+ ]
+}
+function unlockInfo(id){
+ return [roster[id].name,roster[id].role,...recruitChecks(id).map(([,label])=>label)].join('\n')
 }
 function progressCard(id,s){
  const u=s.units[id],pct=u.level===rules.maxLevel?100:Math.floor(100*u.xp/stats(s,id).need)
@@ -7471,10 +7489,23 @@ function switchNow(front,back){
  if(swapCrew(s,front,back)){editing=false;toast(reorder?roster[front].name+' and '+roster[back].name+' swapped positions':roster[back].name+' in\n'+roster[front].name+' out');fx=[];render(s,0)}
  marked=null
 }
+function refreshOffer(card){
+ const id=Number(card.dataset.recruit),checks=recruitChecks(id)
+ const state=checks.map(([met])=>Number(met)).join('')
+ if(card.dataset.state===state)return
+ card.dataset.state=state
+ card.querySelector('.recruitList').innerHTML=checks.map(([met,label])=>
+  '<span role="listitem" class="recruitRow"><i aria-label="'+(met?'Met':'Unmet')+'" role="img" class="'+(met?'checked':'')+'"></i><span>'+label+'</span></span>'
+ ).join('')
+ modal.querySelector('[data-do="hire'+id+'"]').disabled=checks.some(([met])=>!met)
+}
 function offer(id){
- const c=roster[id],cleared=eligible(s,id),price=bounty[id]
- const reason=id!==nextRecruit(s)?'Unlock '+roster[nextRecruit(s)].name+' next. Crew members join in story order.':!cleared?'Clear every stage of '+islands[c.unlock-1].name+' first.':s.gold<price?'Earn '+fmt(price-s.gold)+' more Berries.':'This adds one weapon slot and the signature weapon.'
- show('Unlock '+c.name+'?',c.role+'<br>'+c.weapon+'<br>Clear '+islands[c.unlock-1].name+(cleared?' ✓':'')+'<br>'+img('coin')+' Recruit cost '+fmt(price)+' Berries<br>Balance '+fmt(s.gold)+' Berries<br>'+reason,btn('close','Back')+(cleared&&id===nextRecruit(s)?btn('hire'+id,'Pay '+compactB(price),s.gold>=price?'gold':''):''))
+ const c=roster[id]
+ show('Recruit '+c.name+'?',
+  '<span data-recruit="'+id+'"><span class="recruitProfile">'+headshot(id)+'<span><b>'+c.role+'</b><br>'+c.weapon+'</span></span>'+
+  '<b class="recruitTitle">Requirements</b><span class="recruitList" role="list"></span></span>',
+  btn('close','Back')+btn('hire'+id,'Recruit','gold'))
+ refreshOffer(modal.querySelector('[data-recruit]'))
  modal.scrollTop=0
 }
 let chosen=[]
